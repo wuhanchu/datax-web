@@ -150,7 +150,11 @@ public class AdminBizImpl implements AdminBiz {
 
     private void updateIncrementParam(JobLog log, Integer incrementType) {
         if (IncrementTypeEnum.ID.getCode() == incrementType) {
-            jobInfoMapper.incrementIdUpdate(log.getJobId(),log.getMaxId());
+            if (log.getMaxId() != null && log.getMaxId() > 0) {
+                jobInfoMapper.incrementIdUpdate(log.getJobId(), log.getMaxId());
+            } else {
+                logger.warn("job {} maxId invalid ({}), hold inc_start_id", log.getJobId(), log.getMaxId());
+            }
         } else if (IncrementTypeEnum.TIME.getCode() == incrementType) {
             jobInfoMapper.incrementTimeUpdate(log.getJobId(), log.getTriggerTime());
         }

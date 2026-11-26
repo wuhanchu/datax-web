@@ -143,13 +143,20 @@ public class JobTrigger {
 
         //increment parameter
         Integer incrementType = jobInfo.getIncrementType();
+        String idFailMsg = null;
         if (incrementType != null) {
             triggerParam.setIncrementType(incrementType);
             if (IncrementTypeEnum.ID.getCode() == incrementType) {
-                long maxId = getMaxId(jobInfo);
-                jobLog.setMaxId(maxId);
-                triggerParam.setEndId(maxId);
-                triggerParam.setStartId(jobInfo.getIncStartId());
+                try {
+                    long maxId = getMaxId(jobInfo);
+                    jobLog.setMaxId(maxId);
+                    triggerParam.setEndId(maxId);
+                    triggerParam.setStartId(jobInfo.getIncStartId());
+                } catch (Exception e) {
+                    // 查maxId失败必须终止调度，否则maxId=0会导致增量水位回退成全表扫描
+                    logger.error(">>>>>>>>>>> get increment maxId failed, jobId:{}", jobInfo.getId(), e);
+                    idFailMsg = "查询增量maxId失败：" + e.getMessage();
+                }
             } else if (IncrementTypeEnum.TIME.getCode() == incrementType) {
                 triggerParam.setStartTime(jobInfo.getIncStartTime());
                 triggerParam.setTriggerTime(triggerTime);
@@ -184,7 +191,9 @@ public class JobTrigger {
 
         // 4、trigger remote executor
         ReturnT<String> triggerResult = null;
-        if (address != null) {
+        if (idFailMsg != null) {
+            triggerResult = new ReturnT<String>(ReturnT.FAIL_CODE, idFailMsg);
+        } else if (address != null) {
             triggerResult = runExecutor(triggerParam, address);
         } else {
             triggerResult = new ReturnT<String>(ReturnT.FAIL_CODE, null);

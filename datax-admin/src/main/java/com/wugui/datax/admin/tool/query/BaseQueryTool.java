@@ -457,6 +457,7 @@ public abstract class BaseQueryTool implements QueryToolInterface {
         } catch (SQLException e) {
             logger.error("[getMaxIdVal Exception] --> "
                     + "the exception message is:" + e.getMessage());
+            throw new RuntimeException("get max id failed: " + e.getMessage(), e);
         } finally {
             JdbcUtils.close(rs);
             JdbcUtils.close(stmt);
