@@ -37,10 +37,14 @@ mvn package -pl datax-admin,datax-executor -am -DskipTests
 # 编译全部模块
 mvn package -DskipTests
 
-# Docker
-docker build -t wuhanchu/datax-web:2.1.2 .
-docker push wuhanchu/datax-web:2.1.2
+# Docker（镜像含 admin+executor 两个 jar，必须先完成上面的 mvn package）
+docker login ccr.ccs.tencentyun.com
+TAG=$(date +%Y%m%d%H%M)
+docker build --platform linux/amd64 -t ccr.ccs.tencentyun.com/baofeng/datax-web:$TAG .
+docker push ccr.ccs.tencentyun.com/baofeng/datax-web:$TAG
 ```
+
+> tag 按构建时间自动生成（如 `202611261152`），每次构建唯一：不会覆盖旧镜像，k8s 默认的 `imagePullPolicy: IfNotPresent` 也能正常拉到新镜像；回滚 = 把部署清单的 tag 改回上一个。`--platform linux/amd64` 固定打 x86 镜像，避免在 Apple Silicon 机器上误打成 arm64。
 
 产物位置：
 - `datax-admin/target/datax-admin-2.1.2.jar`
